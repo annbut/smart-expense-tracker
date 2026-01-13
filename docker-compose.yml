@@ -1,0 +1,28 @@
+services:
+  db:
+    image: postgres:16
+    container_name: postgres_db
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: expenses
+    ports:
+      - "5432:5432"  # Пробрасываем порт, чтобы иметь доступ к базе с хоста
+    volumes:
+      - postgres_data:/var/lib/postgresql/data  # Сохраняем данные в volume
+
+  api:
+    build: .
+    container_name: fastapi_app
+    volumes:
+      - .:/app  # Примонтируем локальную папку проекта в контейнер
+    ports:
+      - "8000:8000"  # Пробрасываем порт для доступа к FastAPI
+    depends_on:
+      - db  # Ждём, пока контейнер db будет запущен
+    environment:
+      DATABASE_URL: postgresql+asyncpg://user:password@db:5432/expenses  # Строка подключения
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload  # Запуск FastAPI с автообновлением
+
+volumes:
+  postgres_data:  # Volume для данных Postgres
