@@ -10,6 +10,9 @@ COPY requirements.txt .
 # Устанавливаем зависимости
 RUN pip install --no-cache-dir -r requirements.txt
 
+# Устанавливаем ruff
+RUN pip install ruff
+
 # Копируем весь код проекта в контейнер
 COPY . .
 
