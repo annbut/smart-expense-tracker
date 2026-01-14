@@ -5,3 +5,6 @@ asyncpg
 databases
 alembic
 psycopg[binary]
+pytest
+httpx
+

@@ -1,7 +1,8 @@
 from datetime import datetime
 from pydantic import BaseModel, Field
 from typing import Optional
-
+from pydantic import ConfigDict
+from typing import ClassVar
 
 class TransactionCreate(BaseModel):
     description: str = Field(min_length=1, max_length=255)
@@ -16,8 +17,9 @@ class TransactionRead(BaseModel):
     category: str
     timestamp: datetime
 
-    class Config:
-        from_attributes = True  # для SQLAlchemy объектов (Pydantic v2)
+    # Аннотируем Config как ClassVar
+    Config: ClassVar = ConfigDict(from_attributes=True)
+
 
 
 class TransactionUpdate(BaseModel):
