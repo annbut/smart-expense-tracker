@@ -37,3 +37,14 @@ class SummaryResponse(BaseModel):
     date_to: Optional[datetime]
     total_amount: float
     by_category: list[CategorySummary]
+
+class TimeSeriesPoint(BaseModel):
+    period: str  # например "2026-01-14"
+    total_amount: float
+
+
+class TimeSeriesResponse(BaseModel):
+    date_from: Optional[datetime]
+    date_to: Optional[datetime]
+    granularity: str  # "day" или "month"
+    points: list[TimeSeriesPoint]
