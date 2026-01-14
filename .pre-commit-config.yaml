@@ -1,5 +1,0 @@
-- repo: https://github.com/pre-commit/mirrors-ruff
-  rev: v0.0.118  # проверь последнюю версию на https://github.com/pre-commit/mirrors-ruff
-  hooks:
-    - id: ruff
-      args: ["--fix"]

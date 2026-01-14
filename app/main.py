@@ -1,21 +1,48 @@
 from fastapi import FastAPI, Depends, HTTPException, status
 from sqlalchemy.orm import Session
-
 from app.db import get_db
-from app import crud
 from app.schemas import TransactionCreate, TransactionRead, TransactionUpdate, SummaryResponse
 from datetime import datetime
 from app.schemas import TimeSeriesResponse  # добавь к импортам
 import csv
 from io import StringIO
 from fastapi.responses import Response
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from pathlib import Path
+from fastapi import APIRouter
+from app import crud
+from app.schemas import TransactionCreate
+from fastapi import FastAPI
+
+router = APIRouter()
 
 app = FastAPI(title="Smart Expense Tracker")
+BASE_DIR = Path(__file__).resolve().parent
+STATIC_DIR = BASE_DIR / "static"
 
+app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+
+
+@app.post("/dev/seed")
+def seed_demo_data(db: Session = Depends(get_db)):
+    demo_data = [
+        {"description": "Coffee", "amount": 3.50, "category": "food"},
+        {"description": "Lunch", "amount": 12.00, "category": "food"},
+        {"description": "Bus ticket", "amount": 2.50, "category": "transport"},
+        {"description": "Dinner", "amount": 15.00, "category": "food"},
+    ]
+
+    for item in demo_data:
+        transaction = TransactionCreate(**item)
+        crud.create_transaction(db, transaction)
+
+    return {"message": "Demo data seeded successfully"}
 
 @app.get("/")
-def root():
-    return {"message": "Hello World"}
+def ui():
+    return FileResponse(STATIC_DIR / "index.html")
+
 
 
 @app.post("/transactions", response_model=TransactionRead, status_code=status.HTTP_201_CREATED)
@@ -105,10 +132,3 @@ def update_tx(tx_id: int, payload: TransactionUpdate, db: Session = Depends(get_
     if not tx:
         raise HTTPException(status_code=404, detail="Transaction not found")
     return tx
-
-
-
-
-
-
-

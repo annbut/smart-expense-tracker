@@ -7,5 +7,3 @@ alembic
 psycopg[binary]
 pytest
 httpx
-ruff
-pre-commit

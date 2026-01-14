@@ -1,0 +1,1308 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Smart Expense Tracker</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root{
+      --bg0:#070A1A;
+      --bg1:#0B0F2A;
+      --card:#0F1638CC;
+      --card2:#0F1638;
+      --stroke:#24305F;
+      --stroke2:#2E3A72;
+      --text:#EAF0FF;
+      --muted:#AAB6E8;
+      --muted2:#7E8AC5;
+      --accent:#8B5CF6;
+      --accent2:#22D3EE;
+      --good:#22C55E;
+      --warn:#F59E0B;
+      --bad:#EF4444;
+
+      --shadow: 0 18px 60px rgba(0,0,0,.45);
+      --radius: 18px;
+      --radius2: 14px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: system-ui, -apple-system, Segoe UI, Roboto, Arial;
+    }
+
+    *{ box-sizing:border-box; }
+    html, body{ height:100%; }
+    body{
+      margin:0;
+      font-family: var(--sans);
+      color: var(--text);
+      background:
+        radial-gradient(1200px 700px at 20% 10%, rgba(139,92,246,.30), transparent 60%),
+        radial-gradient(900px 600px at 80% 30%, rgba(34,211,238,.18), transparent 55%),
+        radial-gradient(800px 600px at 50% 90%, rgba(139,92,246,.16), transparent 55%),
+        linear-gradient(180deg, var(--bg0), var(--bg1));
+    }
+
+    a{ color:inherit; text-decoration:none; }
+    a:hover{ text-decoration:underline; }
+
+    .app{
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 22px 18px 48px;
+    }
+
+    /* Top bar */
+    .topbar{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      padding: 16px 18px;
+      border: 1px solid rgba(46,58,114,.65);
+      background: linear-gradient(180deg, rgba(15,22,56,.85), rgba(15,22,56,.55));
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+    }
+    .brand{
+      display:flex; align-items:center; gap:12px;
+      min-width: 280px;
+    }
+    .logo{
+      width:44px; height:44px; border-radius: 14px;
+      background: linear-gradient(135deg, rgba(139,92,246,1), rgba(34,211,238,1));
+      box-shadow: 0 12px 30px rgba(139,92,246,.22);
+      position:relative;
+    }
+    .logo:after{
+      content:"";
+      position:absolute; inset:2px;
+      border-radius: 12px;
+      background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.35), transparent 45%);
+      opacity:.9;
+    }
+    .titleblock h1{
+      font-size:16px;
+      margin:0;
+      letter-spacing:.3px;
+      line-height:1.15;
+    }
+    .titleblock .sub{
+      font-size:12px;
+      color: var(--muted);
+      margin-top:4px;
+    }
+
+    .nav{
+      display:flex; gap:10px; flex-wrap:wrap;
+      justify-content:center;
+      padding: 6px;
+      border-radius: 16px;
+      border: 1px solid rgba(46,58,114,.55);
+      background: rgba(8,12,32,.40);
+    }
+    .tab{
+      padding: 10px 12px;
+      border-radius: 14px;
+      color: var(--muted);
+      font-size: 13px;
+      display:flex; align-items:center; gap:8px;
+      cursor:pointer;
+      user-select:none;
+    }
+    .tab.active{
+      color: var(--text);
+      background: linear-gradient(135deg, rgba(139,92,246,.22), rgba(34,211,238,.12));
+      border: 1px solid rgba(139,92,246,.35);
+      box-shadow: 0 12px 30px rgba(0,0,0,.22);
+    }
+    .tab .dot{
+      width:8px; height:8px; border-radius: 999px;
+      background: rgba(170,182,232,.55);
+    }
+    .tab.active .dot{
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      box-shadow: 0 0 0 4px rgba(139,92,246,.18);
+    }
+
+    .actions{
+      display:flex; gap:10px; flex-wrap:wrap; justify-content:flex-end;
+      min-width: 280px;
+    }
+
+    /* Buttons */
+    .btn{
+      border: 1px solid rgba(46,58,114,.75);
+      background: rgba(15,22,56,.55);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 14px;
+      cursor:pointer;
+      font-size: 13px;
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      transition: transform .08s ease, filter .08s ease, background .15s ease;
+      box-shadow: 0 10px 26px rgba(0,0,0,.18);
+      backdrop-filter: blur(8px);
+    }
+    .btn:hover{ filter: brightness(1.05); }
+    .btn:active{ transform: translateY(1px); }
+    .btn.primary{
+      border-color: rgba(139,92,246,.70);
+      background: linear-gradient(135deg, rgba(139,92,246,.85), rgba(34,211,238,.35));
+      box-shadow: 0 16px 40px rgba(139,92,246,.18);
+    }
+    .btn.danger{
+      border-color: rgba(239,68,68,.55);
+      background: linear-gradient(135deg, rgba(239,68,68,.65), rgba(139,92,246,.25));
+    }
+    .btn.ghost{
+      background: transparent;
+    }
+    .btn.small{ padding: 8px 10px; border-radius: 12px; font-size:12px; }
+
+    /* Layout */
+    .content{
+      margin-top: 14px;
+      display:grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+    .page{ display:none; }
+    .page.active{ display:block; }
+
+    .grid2{
+      display:grid;
+      grid-template-columns: 1.15fr .85fr;
+      gap: 14px;
+      align-items:start;
+    }
+    .grid3{
+      display:grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 14px;
+      align-items:start;
+    }
+    @media (max-width: 980px){
+      .grid2, .grid3{ grid-template-columns: 1fr; }
+      .brand, .actions{ min-width: auto; }
+      .topbar{ flex-direction:column; align-items:stretch; }
+      .actions{ justify-content:stretch; }
+    }
+
+    /* Cards */
+    .card{
+      border-radius: var(--radius);
+      border: 1px solid rgba(46,58,114,.65);
+      background: linear-gradient(180deg, rgba(15,22,56,.85), rgba(15,22,56,.45));
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+      overflow:hidden;
+    }
+    .card .hd{
+      padding: 14px 16px 12px;
+      border-bottom: 1px solid rgba(46,58,114,.45);
+      display:flex; align-items:flex-start; justify-content:space-between; gap:12px;
+    }
+    .card .hd h2{
+      margin:0;
+      font-size: 14px;
+      letter-spacing:.2px;
+    }
+    .card .hd .hint{
+      margin-top:6px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .card .bd{ padding: 14px 16px 16px; }
+
+    .pill{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      padding: 7px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      color: var(--muted);
+      background: rgba(8,12,32,.45);
+      border: 1px solid rgba(46,58,114,.45);
+    }
+    .pill strong{ color: var(--text); font-weight: 600; }
+    .pill .mono{ font-family: var(--mono); color: var(--muted); }
+
+    /* Forms */
+    .row{ display:flex; gap:12px; flex-wrap:wrap; }
+    .col{ flex:1; min-width: 180px; }
+    label{
+      display:block;
+      font-size: 12px;
+      color: var(--muted);
+      margin: 10px 0 6px;
+    }
+    input, select, textarea{
+      width:100%;
+      padding: 11px 12px;
+      border-radius: 14px;
+      border: 1px solid rgba(46,58,114,.70);
+      background: rgba(8,12,32,.55);
+      color: var(--text);
+      outline:none;
+      transition: border-color .15s ease, box-shadow .15s ease;
+    }
+    input::placeholder, textarea::placeholder{ color: rgba(170,182,232,.55); }
+    input:focus, select:focus, textarea:focus{
+      border-color: rgba(139,92,246,.70);
+      box-shadow: 0 0 0 4px rgba(139,92,246,.18);
+    }
+    select{ appearance:none; }
+    .helper{
+      margin-top:8px;
+      font-size:12px;
+      color: var(--muted2);
+      line-height:1.35;
+    }
+
+    /* Toast */
+    .toastwrap{
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+      z-index: 50;
+      pointer-events:none;
+    }
+    .toast{
+      pointer-events:auto;
+      min-width: 260px;
+      max-width: 420px;
+      padding: 12px 12px;
+      border-radius: 14px;
+      border: 1px solid rgba(46,58,114,.60);
+      background: rgba(15,22,56,.86);
+      box-shadow: 0 18px 60px rgba(0,0,0,.45);
+      backdrop-filter: blur(10px);
+      display:flex;
+      gap:10px;
+      align-items:flex-start;
+      animation: pop .18s ease-out;
+    }
+    @keyframes pop{ from{ transform: translateY(6px); opacity:0 } to{ transform:none; opacity:1 } }
+    .toast .ic{
+      width: 28px; height: 28px; border-radius: 10px;
+      display:grid; place-items:center;
+      background: rgba(139,92,246,.20);
+      border: 1px solid rgba(139,92,246,.35);
+    }
+    .toast.good .ic{ background: rgba(34,197,94,.16); border-color: rgba(34,197,94,.35); }
+    .toast.bad .ic{ background: rgba(239,68,68,.16); border-color: rgba(239,68,68,.35); }
+    .toast .t{
+      flex:1;
+      font-size: 13px;
+      line-height:1.3;
+    }
+    .toast .t .small{ display:block; margin-top:4px; color: var(--muted); font-size: 12px; }
+    .toast button{
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      cursor:pointer;
+      padding: 2px 6px;
+      border-radius: 10px;
+    }
+    .toast button:hover{ background: rgba(255,255,255,.06); color: var(--text); }
+
+    /* Table */
+    .tablewrap{ overflow:auto; border-top: 1px solid rgba(46,58,114,.35); }
+    table{ width:100%; border-collapse: collapse; min-width: 860px; }
+    th, td{
+      padding: 12px 12px;
+      border-bottom: 1px solid rgba(46,58,114,.25);
+      text-align:left;
+      vertical-align: top;
+      font-size: 13px;
+    }
+    th{
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      background: rgba(8,12,32,.35);
+      position: sticky;
+      top:0;
+      z-index: 2;
+    }
+    td .tag{
+      display:inline-flex;
+      align-items:center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(139,92,246,.14);
+      border: 1px solid rgba(139,92,246,.28);
+      color: var(--text);
+      font-size: 12px;
+    }
+    td .amt{
+      font-variant-numeric: tabular-nums;
+      font-weight: 650;
+    }
+    .right{ text-align:right; }
+    .empty{
+      padding: 22px 16px;
+      color: var(--muted);
+      text-align:center;
+    }
+
+    /* Modal */
+    .modal{
+      position: fixed;
+      inset:0;
+      background: rgba(2,4,12,.65);
+      display:none;
+      align-items:center;
+      justify-content:center;
+      z-index: 60;
+      padding: 18px;
+    }
+    .modal.active{ display:flex; }
+    .modalbox{
+      width: 100%;
+      max-width: 680px;
+      border-radius: 20px;
+      border: 1px solid rgba(46,58,114,.75);
+      background: linear-gradient(180deg, rgba(15,22,56,.92), rgba(15,22,56,.65));
+      box-shadow: 0 30px 120px rgba(0,0,0,.6);
+      backdrop-filter: blur(14px);
+      overflow:hidden;
+    }
+    .modalhd{
+      padding: 14px 16px;
+      border-bottom: 1px solid rgba(46,58,114,.45);
+      display:flex; justify-content:space-between; align-items:center;
+    }
+    .modalhd h3{ margin:0; font-size: 14px; }
+    .modalbd{ padding: 14px 16px 16px; }
+    .modalft{
+      padding: 14px 16px;
+      border-top: 1px solid rgba(46,58,114,.45);
+      display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap;
+    }
+
+    /* Chart */
+    canvas{ max-height: 320px; }
+    .chartmeta{
+      display:flex; gap:10px; flex-wrap:wrap;
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    /* Small elements */
+    .kpis{
+      display:grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+    .kpi{
+      padding: 14px 14px;
+      border-radius: 18px;
+      border: 1px solid rgba(46,58,114,.55);
+      background: rgba(8,12,32,.38);
+    }
+    .kpi .v{
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing:.2px;
+      font-variant-numeric: tabular-nums;
+    }
+    .kpi .l{
+      margin-top:6px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    @media (max-width: 980px){
+      .kpis{ grid-template-columns: 1fr 1fr; }
+    }
+
+    .mono{ font-family: var(--mono); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div class="brand">
+        <div class="logo" aria-hidden="true"></div>
+        <div class="titleblock">
+          <h1>Smart Expense Tracker</h1>
+          <div class="sub">FastAPI • Postgres • Alembic • Swagger • Demo UI</div>
+        </div>
+      </div>
+
+      <div class="nav" role="tablist" aria-label="Pages">
+        <div class="tab active" data-page="dashboard"><span class="dot"></span>Dashboard</div>
+        <div class="tab" data-page="transactions"><span class="dot"></span>Transactions</div>
+        <div class="tab" data-page="analytics"><span class="dot"></span>Analytics</div>
+        <div class="tab" data-page="settings"><span class="dot"></span>Settings</div>
+      </div>
+
+      <div class="actions">
+        <button class="btn ghost" id="refreshBtn">⟳ Refresh</button>
+        <button class="btn primary" id="seedBtn">✨ Seed demo data</button>
+        <button class="btn" id="exportBtn">⇩ Export CSV</button>
+      </div>
+    </div>
+
+    <div class="content">
+      <!-- DASHBOARD -->
+      <section class="page active" id="page-dashboard">
+        <div class="grid2">
+          <div class="card">
+            <div class="hd">
+              <div>
+                <h2>Quick add</h2>
+                <div class="hint">Create a transaction in seconds.</div>
+              </div>
+              <span class="pill"><span class="mono">POST</span> <span class="mono">/transactions</span></span>
+            </div>
+            <div class="bd">
+              <div class="row">
+                <div class="col">
+                  <label>Description</label>
+                  <input id="c_description" placeholder="e.g., Coffee" />
+                </div>
+                <div class="col">
+                  <label>Amount</label>
+                  <input id="c_amount" type="number" step="0.01" placeholder="e.g., 4.50" />
+                </div>
+                <div class="col">
+                  <label>Category</label>
+                  <input id="c_category" placeholder="e.g., food" />
+                </div>
+              </div>
+              <div class="row" style="margin-top:12px">
+                <button class="btn primary" id="createBtn">＋ Create</button>
+                <button class="btn" id="clearCreateBtn">Clear</button>
+              </div>
+              <div class="helper">
+                Tip: use categories like <span class="mono">food</span>, <span class="mono">shopping</span>, <span class="mono">transport</span>.
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="hd">
+              <div>
+                <h2>At a glance</h2>
+                <div class="hint">Live totals from your API.</div>
+              </div>
+              <span class="pill"><span class="mono">GET</span> <span class="mono">/transactions/summary</span></span>
+            </div>
+            <div class="bd">
+              <div class="kpis">
+                <div class="kpi">
+                  <div class="v" id="kpiTotal">—</div>
+                  <div class="l">Total amount</div>
+                </div>
+                <div class="kpi">
+                  <div class="v" id="kpiCount">—</div>
+                  <div class="l">Transactions</div>
+                </div>
+                <div class="kpi">
+                  <div class="v" id="kpiTopCat">—</div>
+                  <div class="l">Top category</div>
+                </div>
+                <div class="kpi">
+                  <div class="v" id="kpiLast">—</div>
+                  <div class="l">Latest amount</div>
+                </div>
+              </div>
+
+              <div class="helper" style="margin-top:12px">
+                Want deeper insights? Open <strong>Analytics</strong>.
+              </div>
+
+              <div class="row" style="margin-top:12px">
+                <span class="pill">Swagger: <a href="/docs" target="_blank">/docs</a></span>
+                <span class="pill">UI route: <span class="mono">/</span></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:14px">
+          <div class="hd">
+            <div>
+              <h2>Recent transactions</h2>
+              <div class="hint">Last 8 items from the list.</div>
+            </div>
+            <span class="pill"><span class="mono">GET</span> <span class="mono">/transactions</span></span>
+          </div>
+          <div class="tablewrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:80px">ID</th>
+                  <th style="width:220px">Time</th>
+                  <th>Description</th>
+                  <th style="width:140px">Category</th>
+                  <th class="right" style="width:140px">Amount</th>
+                </tr>
+              </thead>
+              <tbody id="recentBody"></tbody>
+            </table>
+          </div>
+          <div class="bd">
+            <div class="helper">Go to <strong>Transactions</strong> to edit or delete items.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TRANSACTIONS -->
+      <section class="page" id="page-transactions">
+        <div class="card">
+          <div class="hd">
+            <div>
+              <h2>Transactions</h2>
+              <div class="hint">Browse, edit, delete. Export CSV from the top bar.</div>
+            </div>
+            <span class="pill"><span class="mono">PATCH</span> <span class="mono">/transactions/{id}</span> • <span class="mono">DELETE</span></span>
+          </div>
+          <div class="bd">
+            <div class="row">
+              <div class="col">
+                <label>Search (client-side)</label>
+                <input id="searchInput" placeholder="Search by description or category..." />
+              </div>
+              <div class="col">
+                <label>Sort</label>
+                <select id="sortSelect">
+                  <option value="newest" selected>Newest first</option>
+                  <option value="oldest">Oldest first</option>
+                  <option value="amount_desc">Amount (high → low)</option>
+                  <option value="amount_asc">Amount (low → high)</option>
+                </select>
+              </div>
+              <div class="col" style="min-width:240px">
+                <label>Quick actions</label>
+                <div class="row" style="margin-top:6px">
+                  <button class="btn small ghost" id="refreshTxBtn">⟳ Refresh list</button>
+                  <button class="btn small" id="openCreateBtn">＋ Quick add</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="tablewrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:80px">ID</th>
+                  <th style="width:220px">Time</th>
+                  <th>Description</th>
+                  <th style="width:140px">Category</th>
+                  <th class="right" style="width:140px">Amount</th>
+                  <th class="right" style="width:210px">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="txBody"></tbody>
+            </table>
+          </div>
+          <div class="bd">
+            <div class="helper">Tip: click <strong>Edit</strong> to change description/amount/category.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ANALYTICS -->
+      <section class="page" id="page-analytics">
+        <div class="grid2">
+          <div class="card">
+            <div class="hd">
+              <div>
+                <h2>Filters</h2>
+                <div class="hint">Applied to summary & time series.</div>
+              </div>
+              <span class="pill"><span class="mono">GET</span> <span class="mono">/transactions/summary</span> • <span class="mono">/timeseries</span></span>
+            </div>
+            <div class="bd">
+              <div class="row">
+                <div class="col">
+                  <label>Date from (optional)</label>
+                  <input id="f_date_from" type="datetime-local" />
+                </div>
+                <div class="col">
+                  <label>Date to (optional)</label>
+                  <input id="f_date_to" type="datetime-local" />
+                </div>
+              </div>
+
+              <div class="row">
+                <div class="col">
+                  <label>Category (optional)</label>
+                  <input id="f_category" placeholder="e.g., food" />
+                </div>
+                <div class="col">
+                  <label>Granularity</label>
+                  <select id="f_granularity">
+                    <option value="day" selected>day</option>
+                    <option value="month">month</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="row" style="margin-top:12px">
+                <button class="btn primary" id="applyFiltersBtn">Apply</button>
+                <button class="btn" id="clearFiltersBtn">Clear</button>
+              </div>
+
+              <div class="helper">
+                If your backend doesn't support list filters, it's fine: analytics will still work.
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="hd">
+              <div>
+                <h2>Summary</h2>
+                <div class="hint">Totals by category.</div>
+              </div>
+              <span class="pill"><strong id="totalPill">Total: —</strong></span>
+            </div>
+            <div class="bd" style="padding-top:12px">
+              <div class="tablewrap" style="border-top:none; border-radius: 16px; overflow:hidden">
+                <table style="min-width: 0">
+                  <thead><tr><th>Category</th><th class="right">Amount</th></tr></thead>
+                  <tbody id="summaryBody"></tbody>
+                </table>
+              </div>
+              <div class="helper" style="margin-top:10px" id="summaryMeta"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:14px">
+          <div class="hd">
+            <div>
+              <h2>Time series</h2>
+              <div class="hint">Visualize totals per day/month.</div>
+            </div>
+            <span class="pill"><span class="mono">GET</span> <span class="mono">/transactions/timeseries</span></span>
+          </div>
+          <div class="bd">
+            <canvas id="timeseriesChart" height="110"></canvas>
+            <div class="chartmeta" id="tsMeta"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section class="page" id="page-settings">
+        <div class="grid2">
+          <div class="card">
+            <div class="hd">
+              <div>
+                <h2>Developer tools</h2>
+                <div class="hint">Useful for demo and interviews.</div>
+              </div>
+              <span class="pill"><span class="mono">POST</span> <span class="mono">/dev/seed</span></span>
+            </div>
+            <div class="bd">
+              <div class="row">
+                <button class="btn primary" id="seedBtn2">✨ Seed demo data</button>
+                <button class="btn ghost" id="refreshBtn2">⟳ Refresh all</button>
+              </div>
+
+              <div class="helper" style="margin-top:12px">
+                Swagger UI: <a href="/docs" target="_blank">/docs</a><br/>
+                Export CSV from the top right corner.
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="hd">
+              <div>
+                <h2>About</h2>
+                <div class="hint">What this demo shows.</div>
+              </div>
+            </div>
+            <div class="bd">
+              <div class="pill" style="margin-bottom:10px">
+                <strong>Stack</strong> <span class="mono">FastAPI</span> • <span class="mono">Postgres</span> • <span class="mono">Alembic</span>
+              </div>
+              <div class="helper">
+                This UI demonstrates:
+                <ul style="margin:10px 0 0 18px; color: var(--muted);">
+                  <li>CRUD operations with clean UX</li>
+                  <li>Analytics endpoints (summary & time series)</li>
+                  <li>CSV export (client-side)</li>
+                  <li>Swagger-friendly API</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Toasts -->
+    <div class="toastwrap" id="toastwrap"></div>
+
+    <!-- Edit Modal -->
+    <div class="modal" id="editModal" aria-hidden="true">
+      <div class="modalbox" role="dialog" aria-modal="true" aria-label="Edit transaction">
+        <div class="modalhd">
+          <div>
+            <h3>Edit transaction</h3>
+            <div class="helper" style="margin:0">PATCH <span class="mono" id="editEndpoint">/transactions/{id}</span></div>
+          </div>
+          <button class="btn small ghost" id="closeEditModal">✕</button>
+        </div>
+        <div class="modalbd">
+          <div class="row">
+            <div class="col">
+              <label>Description</label>
+              <input id="e_description" placeholder="e.g., Coffee" />
+            </div>
+            <div class="col">
+              <label>Amount</label>
+              <input id="e_amount" type="number" step="0.01" placeholder="e.g., 4.50" />
+            </div>
+            <div class="col">
+              <label>Category</label>
+              <input id="e_category" placeholder="e.g., food" />
+            </div>
+          </div>
+          <div class="helper" id="editHint"></div>
+        </div>
+        <div class="modalft">
+          <button class="btn" id="cancelEdit">Cancel</button>
+          <button class="btn primary" id="saveEditBtn">Save changes</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick add Modal -->
+    <div class="modal" id="createModal" aria-hidden="true">
+      <div class="modalbox" role="dialog" aria-modal="true" aria-label="Create transaction">
+        <div class="modalhd">
+          <div>
+            <h3>Create transaction</h3>
+            <div class="helper" style="margin:0">POST <span class="mono">/transactions</span></div>
+          </div>
+          <button class="btn small ghost" id="closeCreateModal">✕</button>
+        </div>
+        <div class="modalbd">
+          <div class="row">
+            <div class="col">
+              <label>Description</label>
+              <input id="m_description" placeholder="e.g., Groceries" />
+            </div>
+            <div class="col">
+              <label>Amount</label>
+              <input id="m_amount" type="number" step="0.01" placeholder="e.g., 34.20" />
+            </div>
+            <div class="col">
+              <label>Category</label>
+              <input id="m_category" placeholder="e.g., food" />
+            </div>
+          </div>
+          <div class="helper">This is the same as “Quick add” on Dashboard.</div>
+        </div>
+        <div class="modalft">
+          <button class="btn" id="cancelCreate">Cancel</button>
+          <button class="btn primary" id="createModalBtn">Create</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  // ---------- State ----------
+  let cachedTransactions = [];
+  let timeseriesChartInstance = null;
+  let editingId = null;
+
+  const fmt = (n) => Number(n ?? 0).toFixed(2);
+
+  // ---------- Toasts ----------
+  function toast(type, title, detail=""){
+    const wrap = document.getElementById("toastwrap");
+    const el = document.createElement("div");
+    el.className = `toast ${type}`;
+    el.innerHTML = `
+      <div class="ic">${type === "good" ? "✓" : type === "bad" ? "!" : "i"}</div>
+      <div class="t">
+        ${escapeHtml(title)}
+        ${detail ? `<span class="small">${escapeHtml(detail)}</span>` : ``}
+      </div>
+      <button aria-label="Close">✕</button>
+    `;
+    el.querySelector("button").addEventListener("click", () => el.remove());
+    wrap.appendChild(el);
+    setTimeout(() => { if (el.isConnected) el.remove(); }, 4500);
+  }
+
+  // ---------- API ----------
+  async function api(path, opts = {}){
+    const res = await fetch(path, {
+      headers: { "Content-Type": "application/json", ...(opts.headers || {}) },
+      ...opts
+    });
+    if (!res.ok){
+      const text = await res.text();
+      throw new Error(`${res.status} ${res.statusText}\n${text}`);
+    }
+    if (res.status === 204) return null;
+    return res.json();
+  }
+
+  // ---------- Routing (tabs) ----------
+  const tabs = Array.from(document.querySelectorAll(".tab"));
+  function showPage(name){
+    tabs.forEach(t => t.classList.toggle("active", t.dataset.page === name));
+    document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+    document.getElementById(`page-${name}`).classList.add("active");
+  }
+  tabs.forEach(t => t.addEventListener("click", () => showPage(t.dataset.page)));
+
+  // ---------- Helpers ----------
+  function escapeHtml(s){
+    return String(s ?? "")
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;")
+      .replaceAll("'", "&#039;");
+  }
+
+  function toISOFromLocal(localValue){
+    if (!localValue) return null;
+    const d = new Date(localValue);
+    if (Number.isNaN(d.getTime())) return null;
+    return d.toISOString();
+  }
+
+  function buildQuery(params){
+    const q = new URLSearchParams();
+    for (const [k, v] of Object.entries(params)){
+      if (v === null || v === undefined || v === "") continue;
+      q.set(k, String(v));
+    }
+    const s = q.toString();
+    return s ? `?${s}` : "";
+  }
+
+  function currentFilters(){
+    return {
+      date_from: toISOFromLocal(document.getElementById("f_date_from").value),
+      date_to: toISOFromLocal(document.getElementById("f_date_to").value),
+      category: document.getElementById("f_category").value.trim() || null,
+      granularity: document.getElementById("f_granularity").value || "day",
+    };
+  }
+
+  // ---------- Loaders ----------
+  async function loadTransactions(){
+    // We load without filters by default (clean & stable).
+    // If your backend supports filtered list, you can plug filters here later.
+    const items = await api("/transactions");
+    cachedTransactions = items;
+    renderTransactions(items);
+    renderRecent(items);
+    renderDashboardKPIs(items);
+  }
+
+  function renderRecent(items){
+    const body = document.getElementById("recentBody");
+    body.innerHTML = "";
+    const slice = [...items].sort((a,b)=> (b.id??0)-(a.id??0)).slice(0,8);
+    if (!slice.length){
+      body.innerHTML = `<tr><td colspan="5" class="empty">No transactions yet. Create one on the Dashboard.</td></tr>`;
+      return;
+    }
+    for (const t of slice){
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${t.id}</td>
+        <td>${t.timestamp ? new Date(t.timestamp).toLocaleString() : ""}</td>
+        <td>${escapeHtml(t.description)}</td>
+        <td><span class="tag">${escapeHtml(t.category)}</span></td>
+        <td class="right"><span class="amt">${fmt(t.amount)}</span></td>
+      `;
+      body.appendChild(tr);
+    }
+  }
+
+  function renderDashboardKPIs(items){
+    const total = items.reduce((acc, t)=> acc + Number(t.amount ?? 0), 0);
+    document.getElementById("kpiTotal").textContent = `$${fmt(total)}`;
+    document.getElementById("kpiCount").textContent = String(items.length);
+
+    const byCat = new Map();
+    for (const t of items){
+      const c = (t.category ?? "unknown").toString();
+      byCat.set(c, (byCat.get(c) ?? 0) + Number(t.amount ?? 0));
+    }
+    let topCat = "—", topVal = -Infinity;
+    for (const [c, v] of byCat.entries()){
+      if (v > topVal){ topVal = v; topCat = c; }
+    }
+    document.getElementById("kpiTopCat").textContent = topCat === "—" ? "—" : topCat;
+
+    const latest = [...items].sort((a,b)=> (b.id??0)-(a.id??0))[0];
+    document.getElementById("kpiLast").textContent = latest ? `$${fmt(latest.amount)}` : "—";
+  }
+
+  function renderTransactions(items){
+    const body = document.getElementById("txBody");
+    body.innerHTML = "";
+
+    const search = document.getElementById("searchInput").value.trim().toLowerCase();
+    const sort = document.getElementById("sortSelect").value;
+
+    let filtered = [...items];
+    if (search){
+      filtered = filtered.filter(t =>
+        String(t.description ?? "").toLowerCase().includes(search) ||
+        String(t.category ?? "").toLowerCase().includes(search)
+      );
+    }
+
+    if (sort === "newest") filtered.sort((a,b)=> (b.id??0)-(a.id??0));
+    if (sort === "oldest") filtered.sort((a,b)=> (a.id??0)-(b.id??0));
+    if (sort === "amount_desc") filtered.sort((a,b)=> Number(b.amount??0)-Number(a.amount??0));
+    if (sort === "amount_asc") filtered.sort((a,b)=> Number(a.amount??0)-Number(b.amount??0));
+
+    if (!filtered.length){
+      body.innerHTML = `<tr><td colspan="6" class="empty">Nothing found. Try clearing search.</td></tr>`;
+      return;
+    }
+
+    for (const t of filtered){
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${t.id}</td>
+        <td>${t.timestamp ? new Date(t.timestamp).toLocaleString() : ""}</td>
+        <td>${escapeHtml(t.description)}</td>
+        <td><span class="tag">${escapeHtml(t.category)}</span></td>
+        <td class="right"><span class="amt">$${fmt(t.amount)}</span></td>
+        <td class="right">
+          <button class="btn small ghost" data-action="edit" data-id="${t.id}">Edit</button>
+          <button class="btn small danger" data-action="delete" data-id="${t.id}">Delete</button>
+        </td>
+      `;
+      body.appendChild(tr);
+    }
+
+    body.querySelectorAll("button[data-action]").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        const id = btn.dataset.id;
+        const action = btn.dataset.action;
+        try{
+          if (action === "delete"){
+            await api(`/transactions/${id}`, { method:"DELETE" });
+            toast("good", `Deleted transaction #${id}`);
+            await refreshAll();
+          }
+          if (action === "edit"){
+            const tx = cachedTransactions.find(x => String(x.id) === String(id));
+            openEdit(tx);
+          }
+        }catch(e){
+          toast("bad", "Action failed", String(e).split("\n").slice(0,2).join(" — "));
+        }
+      });
+    });
+  }
+
+  async function loadSummary(){
+    const f = currentFilters();
+    const query = buildQuery({ date_from: f.date_from, date_to: f.date_to, category: f.category });
+    const s = await api(`/transactions/summary${query}`);
+
+    document.getElementById("totalPill").textContent = `Total: $${fmt(s.total_amount)}`;
+    document.getElementById("summaryMeta").textContent =
+      `Categories: ${(s.by_category?.length ?? 0)} • Filters: ${f.category ? `category=${f.category}` : "none"}`;
+
+    const body = document.getElementById("summaryBody");
+    body.innerHTML = "";
+    const rows = Array.isArray(s.by_category) ? s.by_category : [];
+    if (!rows.length){
+      body.innerHTML = `<tr><td colspan="2" class="empty">No data for selected filters.</td></tr>`;
+      return;
+    }
+    for (const r of rows){
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td>${escapeHtml(r.category)}</td><td class="right"><span class="amt">$${fmt(r.total_amount)}</span></td>`;
+      body.appendChild(tr);
+    }
+  }
+
+  async function loadTimeseries(){
+    const f = currentFilters();
+    const query = buildQuery({
+      date_from: f.date_from,
+      date_to: f.date_to,
+      category: f.category,
+      granularity: f.granularity,
+      by_category: false
+    });
+
+    const ts = await api(`/transactions/timeseries${query}`);
+    const points = Array.isArray(ts.points) ? ts.points : [];
+    const labels = points.map(p => p.period);
+    const data = points.map(p => p.total_amount);
+
+    const ctx = document.getElementById("timeseriesChart").getContext("2d");
+    if (timeseriesChartInstance) timeseriesChartInstance.destroy();
+
+    timeseriesChartInstance = new Chart(ctx, {
+      type: "line",
+      data: {
+        labels,
+        datasets: [{
+          label: `Total amount per ${f.granularity}`,
+          data,
+          tension: 0.28,
+          fill: true,
+          backgroundColor: "rgba(139,92,246,.12)",
+          borderColor: "rgba(139,92,246,.9)",
+          borderWidth: 2,
+          pointRadius: 2,
+          pointHoverRadius: 4,
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          legend: { labels: { color: "#EAF0FF" } },
+          tooltip: { enabled: true }
+        },
+        scales: {
+          x: { ticks: { color: "#AAB6E8" }, grid: { color: "rgba(46,58,114,.25)" } },
+          y: { ticks: { color: "#AAB6E8" }, grid: { color: "rgba(46,58,114,.25)" } }
+        }
+      }
+    });
+
+    const meta = document.getElementById("tsMeta");
+    meta.innerHTML = `
+      <span class="pill"><strong>Granularity</strong> ${escapeHtml(ts.granularity || f.granularity)}</span>
+      <span class="pill"><strong>Points</strong> ${points.length}</span>
+      <span class="pill"><strong>Category</strong> ${escapeHtml(f.category || "all")}</span>
+    `;
+  }
+
+  // ---------- CRUD ----------
+  async function createTransactionFromInputs(prefix){
+    const description = document.getElementById(`${prefix}_description`).value.trim();
+    const amount = Number(document.getElementById(`${prefix}_amount`).value);
+    const category = document.getElementById(`${prefix}_category`).value.trim();
+
+    if (!description) throw new Error("Description is required.");
+    if (!Number.isFinite(amount)) throw new Error("Amount must be a number.");
+    if (!category) throw new Error("Category is required.");
+
+    await api("/transactions", {
+      method:"POST",
+      body: JSON.stringify({ description, amount, category })
+    });
+
+    document.getElementById(`${prefix}_description`).value = "";
+    document.getElementById(`${prefix}_amount`).value = "";
+    document.getElementById(`${prefix}_category`).value = "";
+  }
+
+  function openEdit(tx){
+    if (!tx) return;
+    editingId = tx.id;
+    document.getElementById("editEndpoint").textContent = `/transactions/${editingId}`;
+    document.getElementById("e_description").value = tx.description ?? "";
+    document.getElementById("e_amount").value = tx.amount ?? 0;
+    document.getElementById("e_category").value = tx.category ?? "";
+    document.getElementById("editHint").textContent = `Editing transaction #${editingId}.`;
+    openModal("editModal");
+  }
+
+  async function saveEdit(){
+    if (!editingId) return;
+    const payload = {
+      description: document.getElementById("e_description").value.trim(),
+      amount: Number(document.getElementById("e_amount").value),
+      category: document.getElementById("e_category").value.trim(),
+    };
+    await api(`/transactions/${editingId}`, {
+      method:"PATCH",
+      body: JSON.stringify(payload)
+    });
+    toast("good", `Updated transaction #${editingId}`);
+    editingId = null;
+    closeModal("editModal");
+  }
+
+  // ---------- Seed / Refresh / Export ----------
+  async function seedDemo(){
+    await api("/dev/seed", { method:"POST" });
+    toast("good", "Demo data seeded");
+  }
+
+  async function refreshAll(){
+    await loadTransactions();
+    // analytics page needs these:
+    await Promise.all([loadSummary(), loadTimeseries()]);
+  }
+
+  function exportCSV(){
+    const rows = cachedTransactions || [];
+    const header = ["id","timestamp","description","category","amount"];
+    const lines = [header.join(",")];
+    for (const t of rows){
+      const line = [
+        csvCell(t.id),
+        csvCell(t.timestamp),
+        csvCell(t.description),
+        csvCell(t.category),
+        csvCell(t.amount),
+      ].join(",");
+      lines.push(line);
+    }
+    const csv = lines.join("\n");
+    const blob = new Blob([csv], { type:"text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `transactions_${new Date().toISOString().slice(0,10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    toast("good", "CSV exported", `${rows.length} rows`);
+  }
+
+  function csvCell(v){
+    const s = (v === null || v === undefined) ? "" : String(v);
+    return `"${s.replace(/"/g, '""')}"`;
+  }
+
+  // ---------- Modals ----------
+  function openModal(id){
+    const m = document.getElementById(id);
+    m.classList.add("active");
+    m.setAttribute("aria-hidden", "false");
+  }
+  function closeModal(id){
+    const m = document.getElementById(id);
+    m.classList.remove("active");
+    m.setAttribute("aria-hidden", "true");
+  }
+  document.getElementById("editModal").addEventListener("click", (e) => {
+    if (e.target.id === "editModal") closeModal("editModal");
+  });
+  document.getElementById("createModal").addEventListener("click", (e) => {
+    if (e.target.id === "createModal") closeModal("createModal");
+  });
+
+  // ---------- Wire UI ----------
+  document.getElementById("createBtn").addEventListener("click", async () => {
+    try{
+      await createTransactionFromInputs("c");
+      toast("good", "Transaction created");
+      await refreshAll();
+    }catch(e){
+      toast("bad", "Create failed", String(e).split("\n")[0]);
+    }
+  });
+
+  document.getElementById("clearCreateBtn").addEventListener("click", () => {
+    document.getElementById("c_description").value = "";
+    document.getElementById("c_amount").value = "";
+    document.getElementById("c_category").value = "";
+    toast("info", "Cleared");
+  });
+
+  document.getElementById("refreshBtn").addEventListener("click", async () => {
+    try{ await refreshAll(); toast("good", "Refreshed"); }
+    catch(e){ toast("bad", "Refresh failed", String(e).split("\n")[0]); }
+  });
+  document.getElementById("seedBtn").addEventListener("click", async () => {
+    try{ await seedDemo(); await refreshAll(); }
+    catch(e){ toast("bad", "Seed failed", String(e).split("\n")[0]); }
+  });
+  document.getElementById("exportBtn").addEventListener("click", () => {
+    try{ exportCSV(); } catch(e){ toast("bad","Export failed", String(e).split("\n")[0]); }
+  });
+
+  // Settings page buttons
+  document.getElementById("seedBtn2").addEventListener("click", async () => {
+    try{ await seedDemo(); await refreshAll(); }
+    catch(e){ toast("bad", "Seed failed", String(e).split("\n")[0]); }
+  });
+  document.getElementById("refreshBtn2").addEventListener("click", async () => {
+    try{ await refreshAll(); toast("good", "Refreshed"); }
+    catch(e){ toast("bad", "Refresh failed", String(e).split("\n")[0]); }
+  });
+
+  // Transactions page interactions
+  document.getElementById("searchInput").addEventListener("input", () => renderTransactions(cachedTransactions));
+  document.getElementById("sortSelect").addEventListener("change", () => renderTransactions(cachedTransactions));
+  document.getElementById("refreshTxBtn").addEventListener("click", async () => {
+    try{ await loadTransactions(); toast("good","List refreshed"); }
+    catch(e){ toast("bad","Refresh failed", String(e).split("\n")[0]); }
+  });
+
+  // Quick add modal
+  document.getElementById("openCreateBtn").addEventListener("click", () => openModal("createModal"));
+  document.getElementById("closeCreateModal").addEventListener("click", () => closeModal("createModal"));
+  document.getElementById("cancelCreate").addEventListener("click", () => closeModal("createModal"));
+  document.getElementById("createModalBtn").addEventListener("click", async () => {
+    try{
+      await createTransactionFromInputs("m");
+      closeModal("createModal");
+      toast("good","Transaction created");
+      await refreshAll();
+    }catch(e){
+      toast("bad","Create failed", String(e).split("\n")[0]);
+    }
+  });
+
+  // Edit modal buttons
+  document.getElementById("closeEditModal").addEventListener("click", () => closeModal("editModal"));
+  document.getElementById("cancelEdit").addEventListener("click", () => closeModal("editModal"));
+  document.getElementById("saveEditBtn").addEventListener("click", async () => {
+    try{ await saveEdit(); await refreshAll(); }
+    catch(e){ toast("bad", "Update failed", String(e).split("\n")[0]); }
+  });
+
+  // Analytics
+  document.getElementById("applyFiltersBtn").addEventListener("click", async () => {
+    try{ await Promise.all([loadSummary(), loadTimeseries()]); toast("good","Filters applied"); }
+    catch(e){ toast("bad","Failed", String(e).split("\n")[0]); }
+  });
+  document.getElementById("clearFiltersBtn").addEventListener("click", async () => {
+    document.getElementById("f_date_from").value = "";
+    document.getElementById("f_date_to").value = "";
+    document.getElementById("f_category").value = "";
+    document.getElementById("f_granularity").value = "day";
+    try{ await Promise.all([loadSummary(), loadTimeseries()]); toast("good","Filters cleared"); }
+    catch(e){ toast("bad","Failed", String(e).split("\n")[0]); }
+  });
+  document.getElementById("f_granularity").addEventListener("change", async () => {
+    try{ await loadTimeseries(); }
+    catch(e){ toast("bad","Timeseries failed", String(e).split("\n")[0]); }
+  });
+
+  // ---------- Initial load ----------
+  (async () => {
+    try{
+      await refreshAll();
+    }catch(e){
+      toast("bad","Initial load failed", String(e).split("\n").slice(0,2).join(" — "));
+    }
+  })();
+</script>
+</body>
+</html>
